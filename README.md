@@ -1,173 +1,148 @@
-# PowerPoint in Browser
+# PPT Viewer
 
-A browser-based PowerPoint viewer that authenticates via Microsoft Azure AD to access and display presentations stored in SharePoint and OneDrive.
+A lightweight, open source PowerPoint viewer that runs entirely in your browser. No server uploads, no accounts, 100% client-side.
 
 ## Features
 
-- **Azure AD Authentication** - OAuth2 flow using MSAL React for secure Microsoft account sign-in
-- **SharePoint/OneDrive Integration** - Direct access to presentations stored in Microsoft cloud storage
-- **Browser-Based Rendering** - View PowerPoint files without downloading using pptxjs
-- **Real-Time Communication** - WebSocket support for live updates
-- **Flexible Configuration** - Azure AD client ID configurable via URL parameter or localStorage
-
-## Architecture
-
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        Next.js Frontend                      │
-│  ┌─────────────┐  ┌──────────────┐  ┌────────────────────┐  │
-│  │ Demo Page   │  │ MSAL Provider│  │ PowerPoint Viewer  │  │
-│  │ URL Input   │──│ Auth Flow    │──│ pptxjs Rendering   │  │
-│  └─────────────┘  └──────────────┘  └────────────────────┘  │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              │ WebSocket / HTTP
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                      Express Backend                         │
-│  ┌─────────────┐  ┌──────────────┐  ┌────────────────────┐  │
-│  │ Auth Routes │  │ OneDrive API │  │ WebSocket Server   │  │
-│  │ Token Mgmt  │──│ File Fetch   │──│ Real-time Updates  │  │
-│  └─────────────┘  └──────────────┘  └────────────────────┘  │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│              Microsoft Graph API / SharePoint                │
-└─────────────────────────────────────────────────────────────┘
-```
+- **100% Private** - Files never leave your device. All processing happens locally.
+- **Drag & Drop** - Simply drop a .pptx file to view it
+- **Keyboard Navigation** - Arrow keys, spacebar, Home/End for slide navigation
+- **Fullscreen Mode** - Present directly from the browser
+- **Dark Mode** - Automatic system theme detection
+- **Zero Dependencies on Cloud Services** - No accounts, no authentication required
 
 ## Quick Start
 
-### Prerequisites
-
-- Node.js 18+
-- An Azure AD App Registration with appropriate permissions
-
-### Installation
-
 ```bash
+# Install dependencies
 npm install
-```
 
-### Running the Application
-
-Start both the Next.js frontend and Express backend:
-
-```bash
+# Start development server
 npm run dev
 ```
 
-Or run them separately:
+Then open [http://localhost:3000](http://localhost:3000) and drop a PowerPoint file.
 
-```bash
-# Frontend only
-npm run dev:next
+## How It Works
 
-# Backend only
-npm run dev:server
+```
+┌─────────────────────────────────────────────────────────┐
+│                    Your Browser                         │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  │
+│  │ File Drop    │──│ pptx-preview │──│ Slide Render │  │
+│  │ react-dropzone│  │ (parse XML) │  │ (DOM nodes)  │  │
+│  └──────────────┘  └──────────────┘  └──────────────┘  │
+│                                                         │
+│  ┌──────────────────────────────────────────────────┐  │
+│  │              Everything stays here               │  │
+│  └──────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────┘
+                         ⬆️
+                   Your .pptx file
+                   (never uploaded)
 ```
 
-### Configuration
+## Keyboard Shortcuts
 
-The Azure AD Client ID can be configured in multiple ways:
+| Key | Action |
+|-----|--------|
+| `→` / `↓` / `Space` | Next slide |
+| `←` / `↑` | Previous slide |
+| `Home` | First slide |
+| `End` | Last slide |
+| `Esc` | Exit fullscreen |
 
-1. **URL Parameter** (recommended for testing):
-   ```
-   http://localhost:3000/demo?clientId=your-azure-client-id
-   ```
+## Tech Stack
 
-2. **localStorage**:
-   ```javascript
-   localStorage.setItem('azure_client_id', 'your-azure-client-id')
-   ```
-
-3. **Environment Variable**:
-   ```bash
-   NEXT_PUBLIC_AZURE_CLIENT_ID=your-azure-client-id
-   ```
-
-## Azure AD Setup
-
-1. Go to [Azure Portal](https://portal.azure.com) > App registrations
-2. Create a new registration or use an existing one
-3. Configure the following:
-   - **Redirect URI**: `http://localhost:3000` (for development)
-   - **API Permissions**:
-     - `Files.Read`
-     - `Files.Read.All`
-     - `Sites.Read.All`
-   - **Platform**: Single-page application (SPA)
-
-4. Copy the Application (client) ID and use it to configure the viewer
-
-## Usage
-
-1. Navigate to `http://localhost:3000/demo`
-2. If not configured, enter your Azure AD Client ID
-3. Paste a SharePoint or OneDrive URL to a PowerPoint presentation
-4. Click "View Presentation"
-5. Sign in with your Microsoft account when prompted
-6. View your presentation in the browser
-
-### Supported URL Formats
-
-- SharePoint: `https://tenant.sharepoint.com/sites/site/Shared%20Documents/presentation.pptx`
-- OneDrive: `https://onedrive.live.com/...`
-- OneDrive for Business: `https://tenant-my.sharepoint.com/personal/.../presentation.pptx`
+- **Framework**: [Next.js 16](https://nextjs.org) with React 19
+- **PPTX Parsing**: [pptx-preview](https://www.npmjs.com/package/pptx-preview)
+- **File Handling**: [react-dropzone](https://react-dropzone.js.org)
+- **UI Components**: [Radix UI](https://radix-ui.com) primitives
+- **Styling**: [Tailwind CSS 4](https://tailwindcss.com)
+- **Icons**: [Lucide React](https://lucide.dev)
 
 ## Project Structure
 
 ```
-├── server/                 # Express backend
-│   ├── index.ts           # Server entry point
-│   ├── auth.ts            # Azure AD authentication
-│   └── onedrive.ts        # OneDrive/SharePoint API
 ├── src/
 │   ├── app/
-│   │   ├── demo/          # Demo page components
-│   │   └── page.tsx       # Landing page
+│   │   ├── layout.tsx       # Root layout with theme provider
+│   │   ├── page.tsx         # Landing page with viewer
+│   │   └── globals.css      # Global styles
 │   ├── components/
-│   │   ├── msal-provider.tsx      # MSAL authentication wrapper
-│   │   ├── pptx-viewer.tsx        # PowerPoint renderer
-│   │   └── ui/                    # Radix UI components
-│   ├── hooks/
-│   │   ├── use-msal-safe.ts       # Safe MSAL hook
-│   │   └── use-websocket.ts       # WebSocket connection
+│   │   ├── pptx-viewer-oss.tsx  # Main viewer component
+│   │   ├── theme-provider.tsx   # Dark mode support
+│   │   └── ui/                  # Radix UI components
 │   └── lib/
-│       ├── msal-config.ts         # MSAL configuration
-│       ├── sharepoint-fetch.ts    # SharePoint API client
-│       └── sharepoint-utils.ts    # URL parsing utilities
-└── package.json
+│       └── utils.ts         # Utility functions
+├── package.json
+└── README.md
 ```
 
-## Tech Stack
+## Supported Features
 
-- **Frontend**: Next.js 16, React 19, TypeScript
-- **Authentication**: MSAL React (Microsoft Authentication Library)
-- **UI**: Radix UI, Tailwind CSS
-- **Backend**: Express, WebSocket (ws)
-- **PowerPoint Rendering**: pptxjs
+### Works Well
+- Text content and basic formatting
+- Shapes and backgrounds
+- Images
+- Basic layouts
+- Charts (via echarts integration in pptx-preview)
+
+### Limitations
+- Animations are not supported (static view)
+- Embedded videos won't play
+- Some complex transitions may not render
+- Very complex SmartArt may have issues
 
 ## Development
 
-### Adding New Features
+```bash
+# Run development server with hot reload
+npm run dev
 
-The codebase follows a modular architecture:
+# Build for production
+npm run build
 
-- Authentication logic is centralized in `msal-provider.tsx` and `msal-config.ts`
-- SharePoint/OneDrive interactions are in `lib/sharepoint-*.ts`
-- UI components use Radix UI primitives in `components/ui/`
+# Start production server
+npm start
 
-### Testing with Different Tenants
-
-Use the URL parameter approach to quickly test with different Azure AD configurations:
-
+# Run linting
+npm run lint
 ```
-http://localhost:3000/demo?clientId=tenant-a-client-id
-http://localhost:3000/demo?clientId=tenant-b-client-id
+
+## Self-Hosting
+
+This app can be deployed to any static hosting service:
+
+```bash
+# Build static export
+npm run build
+
+# The output is in .next/standalone or can be served with `next start`
 ```
+
+Deploy to:
+- [Vercel](https://vercel.com) (recommended for Next.js)
+- [Netlify](https://netlify.com)
+- [Cloudflare Pages](https://pages.cloudflare.com)
+- Any static file host
+
+## Contributing
+
+Contributions welcome! This is a simple app, but improvements to:
+- PPTX rendering fidelity
+- Additional file format support
+- Accessibility improvements
+- Performance optimizations
+
+are all appreciated.
 
 ## License
 
 MIT
+
+## Credits
+
+- [pptx-preview](https://www.npmjs.com/package/pptx-preview) - The core PPTX parsing library
+- [react-dropzone](https://react-dropzone.js.org) - File drag & drop
+- [Radix UI](https://radix-ui.com) - Accessible UI primitives

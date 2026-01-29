@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
+import "./globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,8 +14,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "SlideView | looptech.ai - View PowerPoints Without Authentication",
-  description: "Enterprise PowerPoint viewer for OneDrive. Microsoft-quality rendering without end-user authentication issues.",
+  title: "PPT Viewer - View PowerPoint files in your browser",
+  description:
+    "Open source PowerPoint viewer. View .pptx files instantly in your browser. No uploads, 100% client-side, completely private.",
+  keywords: ["powerpoint", "pptx", "viewer", "presentation", "open source"],
 };
 
 export default function RootLayout({
@@ -30,8 +32,8 @@ export default function RootLayout({
       >
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
-          enableSystem={false}
+          defaultTheme="system"
+          enableSystem
           disableTransitionOnChange
         >
           {children}
