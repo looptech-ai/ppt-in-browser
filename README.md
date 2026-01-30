@@ -1,46 +1,87 @@
 # PPT Viewer
 
-A lightweight, open source PowerPoint viewer that runs entirely in your browser. No server uploads, no accounts, 100% client-side.
+A browser-based PowerPoint viewer that supports both local files and SharePoint/OneDrive shared links. Uses the Microsoft Graph Shares API for accessing cloud files without OAuth setup.
 
 ## Features
 
-- **100% Private** - Files never leave your device. All processing happens locally.
-- **Drag & Drop** - Simply drop a .pptx file to view it
-- **Keyboard Navigation** - Arrow keys, spacebar, Home/End for slide navigation
+- **Dual Input Mode** - Drag & drop local files OR paste SharePoint/OneDrive URLs
+- **No OAuth Required** - Uses the Shares API for publicly shared files
+- **100% Client-Side Rendering** - Files processed locally with pptx-preview
+- **Keyboard Navigation** - Arrow keys, spacebar, Home/End for slide control
 - **Fullscreen Mode** - Present directly from the browser
 - **Dark Mode** - Automatic system theme detection
-- **Zero Dependencies on Cloud Services** - No accounts, no authentication required
 
 ## Quick Start
 
 ```bash
-# Install dependencies
 npm install
-
-# Start development server
 npm run dev
 ```
 
-Then open [http://localhost:3000](http://localhost:3000) and drop a PowerPoint file.
+Open [http://localhost:3000](http://localhost:3000)
 
 ## How It Works
+
+### Local Files
+Drop a .pptx file directly onto the page - it's processed entirely in your browser.
+
+### SharePoint/OneDrive URLs
+The app uses two approaches to access shared files:
+
+#### 1. Microsoft Graph Shares API
+For publicly shared files, we use the [Shares API](https://learn.microsoft.com/en-us/graph/api/shares-get):
+
+```
+1. Base64-encode the sharing URL
+2. Replace + with -, / with _, remove trailing =
+3. Prefix with "u!"
+4. Call: GET /shares/{encoded-token}/driveItem
+5. Use @microsoft.graph.downloadUrl to fetch the file
+```
+
+#### 2. Direct Download Fallback
+For some SharePoint URLs, appending `?download=1` triggers a direct download.
+
+### Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────┐
 │                    Your Browser                         │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  │
-│  │ File Drop    │──│ pptx-preview │──│ Slide Render │  │
-│  │ react-dropzone│  │ (parse XML) │  │ (DOM nodes)  │  │
-│  └──────────────┘  └──────────────┘  └──────────────┘  │
 │                                                         │
-│  ┌──────────────────────────────────────────────────┐  │
-│  │              Everything stays here               │  │
-│  └──────────────────────────────────────────────────┘  │
+│  ┌──────────────┐      ┌──────────────────────────┐    │
+│  │ Local File   │─────▶│                          │    │
+│  │ (drag/drop)  │      │   pptx-preview           │    │
+│  └──────────────┘      │   (parse & render)       │    │
+│                        │                          │    │
+│  ┌──────────────┐      │                          │    │
+│  │ URL Input    │─┐    │                          │    │
+│  │ (SharePoint) │ │    └──────────────────────────┘    │
+│  └──────────────┘ │                                    │
+│                   │                                    │
+│  ┌────────────────▼────────────────┐                   │
+│  │ 1. Shares API (Graph)           │                   │
+│  │    GET /shares/{token}/driveItem│                   │
+│  │                                 │                   │
+│  │ 2. Direct Download (?download=1)│                   │
+│  └─────────────────────────────────┘                   │
 └─────────────────────────────────────────────────────────┘
                          ⬆️
-                   Your .pptx file
-                   (never uploaded)
+           SharePoint / OneDrive (public links)
 ```
+
+## URL Support
+
+### Works With
+- SharePoint sharing links ("Anyone with the link" access)
+- OneDrive sharing links (publicly shared)
+- Direct .pptx file URLs (CORS-enabled)
+
+### Requires Authentication (not supported yet)
+- Private SharePoint files
+- Organization-only shared files
+- Files requiring sign-in
+
+For private files, download them locally first and use drag & drop.
 
 ## Keyboard Shortcuts
 
@@ -52,97 +93,51 @@ Then open [http://localhost:3000](http://localhost:3000) and drop a PowerPoint f
 | `End` | Last slide |
 | `Esc` | Exit fullscreen |
 
-## Tech Stack
-
-- **Framework**: [Next.js 16](https://nextjs.org) with React 19
-- **PPTX Parsing**: [pptx-preview](https://www.npmjs.com/package/pptx-preview)
-- **File Handling**: [react-dropzone](https://react-dropzone.js.org)
-- **UI Components**: [Radix UI](https://radix-ui.com) primitives
-- **Styling**: [Tailwind CSS 4](https://tailwindcss.com)
-- **Icons**: [Lucide React](https://lucide.dev)
-
 ## Project Structure
 
 ```
 ├── src/
 │   ├── app/
-│   │   ├── layout.tsx       # Root layout with theme provider
-│   │   ├── page.tsx         # Landing page with viewer
-│   │   └── globals.css      # Global styles
+│   │   ├── layout.tsx         # Root layout
+│   │   ├── page.tsx           # Main page with viewer
+│   │   └── globals.css        # Global styles
 │   ├── components/
-│   │   ├── pptx-viewer-oss.tsx  # Main viewer component
-│   │   ├── theme-provider.tsx   # Dark mode support
-│   │   └── ui/                  # Radix UI components
+│   │   ├── pptx-viewer-hybrid.tsx  # Hybrid viewer (file + URL)
+│   │   ├── pptx-viewer-oss.tsx     # Local-only viewer
+│   │   ├── theme-provider.tsx      # Dark mode
+│   │   └── ui/                     # Radix UI components
 │   └── lib/
-│       └── utils.ts         # Utility functions
-├── package.json
-└── README.md
+│       ├── sharepoint-shares.ts    # Shares API utilities
+│       └── utils.ts                # General utilities
+└── package.json
 ```
 
-## Supported Features
+## Tech Stack
 
-### Works Well
-- Text content and basic formatting
-- Shapes and backgrounds
-- Images
-- Basic layouts
-- Charts (via echarts integration in pptx-preview)
+- **Framework**: [Next.js 16](https://nextjs.org) with React 19
+- **PPTX Parsing**: [pptx-preview](https://www.npmjs.com/package/pptx-preview)
+- **File Handling**: [react-dropzone](https://react-dropzone.js.org)
+- **UI**: [Radix UI](https://radix-ui.com) + [Tailwind CSS 4](https://tailwindcss.com)
+- **Icons**: [Lucide React](https://lucide.dev)
 
-### Limitations
-- Animations are not supported (static view)
+## Limitations
+
+### Rendering
+- Animations not supported (static slides)
 - Embedded videos won't play
-- Some complex transitions may not render
-- Very complex SmartArt may have issues
+- Complex SmartArt may not render perfectly
 
-## Development
+### URL Access
+- Only works with publicly shared files
+- CORS restrictions may block some direct URLs
+- Private files require local download first
 
-```bash
-# Run development server with hot reload
-npm run dev
+## References
 
-# Build for production
-npm run build
-
-# Start production server
-npm start
-
-# Run linting
-npm run lint
-```
-
-## Self-Hosting
-
-This app can be deployed to any static hosting service:
-
-```bash
-# Build static export
-npm run build
-
-# The output is in .next/standalone or can be served with `next start`
-```
-
-Deploy to:
-- [Vercel](https://vercel.com) (recommended for Next.js)
-- [Netlify](https://netlify.com)
-- [Cloudflare Pages](https://pages.cloudflare.com)
-- Any static file host
-
-## Contributing
-
-Contributions welcome! This is a simple app, but improvements to:
-- PPTX rendering fidelity
-- Additional file format support
-- Accessibility improvements
-- Performance optimizations
-
-are all appreciated.
+- [Microsoft Graph Shares API](https://learn.microsoft.com/en-us/graph/api/shares-get)
+- [Encoding sharing URLs](https://learn.microsoft.com/en-us/graph/api/shares-get#encoding-sharing-urls)
+- [pptx-preview library](https://www.npmjs.com/package/pptx-preview)
 
 ## License
 
 MIT
-
-## Credits
-
-- [pptx-preview](https://www.npmjs.com/package/pptx-preview) - The core PPTX parsing library
-- [react-dropzone](https://react-dropzone.js.org) - File drag & drop
-- [Radix UI](https://radix-ui.com) - Accessible UI primitives

@@ -1,4 +1,4 @@
-import { PptxViewerOSS } from "@/components/pptx-viewer-oss";
+import { PptxViewerHybrid } from "@/components/pptx-viewer-hybrid";
 import { Presentation, Github } from "lucide-react";
 import Link from "next/link";
 
@@ -40,12 +40,12 @@ export default function Home() {
             View PowerPoint Presentations
           </h2>
           <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
-            Drop a .pptx file to view it instantly. No sign-up, no uploads to servers.
-            Everything runs locally in your browser.
+            Drop a .pptx file or paste a SharePoint/OneDrive link. No sign-up required.
+            Rendering happens locally in your browser.
           </p>
         </div>
 
-        <PptxViewerOSS />
+        <PptxViewerHybrid />
 
         {/* Features */}
         <div className="mt-16 grid md:grid-cols-3 gap-8">
